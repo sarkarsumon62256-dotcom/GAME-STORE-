@@ -1,0 +1,589 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GAME STORE </title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Theme: Deep Cosmic Blue */
+            --primary: #4e54c8;
+            --secondary: #8f94fb;
+            --accent: #00f2ff;
+            --bg-dark: #050511; 
+            --panel-bg: #10101e; 
+            --text-light: #ffffff;
+            --text-gray: #a1a1aa;
+            --gold: #FFD700;
+            --border: rgba(255, 255, 255, 0.08);
+            --error: #ff4757;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        
+        body { background-color: var(--bg-dark); color: var(--text-light); overflow: hidden; height: 100vh; width: 100vw; }
+        
+        .hidden { display: none !important; }
+        .flex-center { display: flex; justify-content: center; align-items: center; }
+        
+        /* BUTTONS */
+        .btn { padding: 12px 24px; border-radius: 12px; border: none; cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 14px; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; box-shadow: 0 4px 15px rgba(78, 84, 200, 0.4); }
+        .btn-primary:active { transform: scale(0.97); }
+        
+        .claim-btn { background: #333; color: #777; padding: 8px 16px; border-radius: 30px; font-size: 12px; border:none; font-weight: 600; pointer-events: none; transition: 0.3s; }
+        .claim-btn.ready { background: var(--gold); color: black; pointer-events: auto; box-shadow: 0 0 10px rgba(255, 215, 0, 0.4); cursor: pointer; }
+        .claim-btn.claimed { background: #2ecc71; color: white; pointer-events: none; }
+
+        /* SPLASH & AUTH */
+        #splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-dark); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .splash-logo { font-size: 48px; font-weight: 800; letter-spacing: -1px; background: linear-gradient(to right, var(--accent), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; }
+        .loader { border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid var(--accent); border-radius: 50%; width: 40px; height: 40px; animation: spin 0.8s linear infinite; }
+        
+        #auth-screen { height: 100vh; flex-direction: column; background: radial-gradient(circle at top, #1a1a3a, #000); padding: 20px; z-index: 500; }
+        .auth-box { width: 100%; max-width: 380px; background: rgba(30, 30, 40, 0.6); padding: 35px; border-radius: 24px; backdrop-filter: blur(20px); border: 1px solid var(--border); box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+        .auth-input { width: 100%; padding: 14px; margin-bottom: 15px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: white; border-radius: 12px; outline: none; font-size: 14px; transition: 0.3s; }
+        .auth-input:focus { border-color: var(--secondary); background: rgba(0,0,0,0.5); }
+
+        /* MAIN APP STRUCTURE */
+        #app-container { height: 100vh; display: flex; flex-direction: column; position: relative; z-index: 100; background: var(--bg-dark); }
+        
+        header { flex-shrink: 0; height: 65px; background: rgba(5, 5, 17, 0.95); display: flex; justify-content: space-between; align-items: center; padding: 0 20px; border-bottom: 1px solid var(--border); backdrop-filter: blur(10px); z-index: 50; }
+        .logo-text { font-size: 22px; font-weight: 800; background: linear-gradient(to right, var(--accent), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .header-right { display: flex; gap: 10px; align-items: center; }
+        .header-icon { width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; background: rgba(255,255,255,0.05); border-radius: 12px; border: 1px solid var(--border); color: white; position: relative; cursor: pointer; }
+        .header-icon:active { transform: scale(0.95); }
+        .notif-badge { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; background: #ff4757; border-radius: 50%; display: none; border: 2px solid var(--bg-dark); }
+
+        #content-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        .page-section { display: flex; flex-direction: column; height: 100%; overflow: hidden; width: 100%; }
+
+        /* GAMES & LISTS */
+        .trending-section { flex-shrink: 0; padding: 15px 0 10px 0; background: linear-gradient(to bottom, #121225, var(--bg-dark)); z-index: 10; border-bottom: 1px solid var(--border); }
+        .section-header { padding: 0 20px 10px; display: flex; justify-content: space-between; align-items: center; }
+        .section-title { font-size: 18px; font-weight: 700; color: white; display: flex; align-items: center; gap: 8px; }
+        
+        .trending-container { display: flex; overflow-x: auto; padding: 0 20px 5px 20px; gap: 15px; scrollbar-width: none; scroll-behavior: smooth; scroll-snap-type: x mandatory; }
+        .trending-container::-webkit-scrollbar { display: none; }
+        .trending-card { flex: 0 0 100%; max-width: 300px; height: 160px; border-radius: 18px; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 8px 20px rgba(0,0,0,0.5); transition: transform 0.3s; scroll-snap-align: center; }
+        .trending-img { width: 100%; height: 100%; object-fit: cover; }
+        .trending-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); display: flex; align-items: flex-end; padding: 15px; }
+        .trending-tag { position: absolute; top: 10px; left: 10px; background: linear-gradient(45deg, #ff0055, #ff00aa); color: white; font-size: 10px; font-weight: bold; padding: 4px 10px; border-radius: 20px; box-shadow: 0 2px 10px rgba(255, 0, 85, 0.4); }
+
+        .pagination-container { display: flex; justify-content: center; gap: 6px; padding: 5px 0 10px 0; width: 100%; }
+        .dot { width: 6px; height: 6px; background-color: #333; border-radius: 50%; transition: 0.3s; }
+        .dot.active { width: 20px; background-color: var(--secondary); border-radius: 10px; box-shadow: 0 0 8px var(--secondary); }
+
+        .all-games-wrapper { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 80px; scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+        .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; padding-bottom: 50px; }
+        
+        .game-card { 
+            background: var(--panel-bg); border-radius: 14px; padding: 8px; text-align: center; cursor: pointer; transition: 0.2s; border: 1px solid var(--border); 
+            scroll-snap-align: start; scroll-margin-top: 15px;
+        }
+        .game-card:active { transform: scale(0.95); background: rgba(255,255,255,0.05); }
+        .game-logo-box { width: 100%; aspect-ratio: 1/1; border-radius: 10px; overflow: hidden; margin-bottom: 8px; position: relative; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .game-logo { width: 100%; height: 100%; object-fit: cover; }
+        .game-name { font-size: 11px; font-weight: 500; color: #ddd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .lock-badge { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center; color: var(--gold); font-size: 18px; }
+
+        /* EARN & PROFILE */
+        .scroll-page { height: 100%; overflow-y: auto; padding-bottom: 80px; }
+        .mission-row { background: var(--panel-bg); padding: 15px; margin: 10px 20px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); }
+
+        /* BOTTOM NAV */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; height: 70px; background: rgba(5, 5, 17, 0.95); display: flex; justify-content: space-around; align-items: center; border-top: 1px solid var(--border); backdrop-filter: blur(10px); z-index: 90; padding-bottom: 5px; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-gray); font-size: 10px; cursor: pointer; transition: 0.3s; position: relative; width: 60px; }
+        .nav-item i { font-size: 22px; margin-bottom: 6px; transition: 0.3s; }
+        .nav-item.active { color: var(--secondary); }
+        .nav-item.active i { transform: translateY(-5px); text-shadow: 0 0 10px var(--secondary); }
+        .nav-indicator { position: absolute; bottom: -10px; width: 20px; height: 3px; background: var(--secondary); border-radius: 10px; opacity: 0; transition: 0.3s; }
+        .nav-item.active .nav-indicator { opacity: 1; bottom: 0; }
+
+        /* MODALS */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; display: flex; justify-content: center; align-items: center; backdrop-filter: blur(8px); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .modal-overlay:not(.hidden) { opacity: 1; pointer-events: auto; }
+        .modal-box { background: #18181b; width: 85%; max-width: 320px; padding: 25px; border-radius: 20px; text-align: center; border: 1px solid var(--border); position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.5); transform: scale(0.8); transition: transform 0.3s; }
+        .modal-overlay:not(.hidden) .modal-box { transform: scale(1); }
+
+        /* OFFLINE SCREEN */
+        #offline-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(5, 5, 17, 0.98); z-index: 999999; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; backdrop-filter: blur(10px); }
+        .wifi-icon-box { width: 100px; height: 100px; background: rgba(255,255,255,0.05); border-radius: 50%; display: flex; justify-content: center; align-items: center; margin-bottom: 20px; border: 1px solid var(--border); box-shadow: 0 0 30px rgba(255, 71, 87, 0.2); animation: pulse-red 2s infinite; }
+        
+        @keyframes pulse-red { 0% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.4); } 70% { box-shadow: 0 0 0 20px rgba(255, 71, 87, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="offline-screen" class="hidden">
+        <div class="wifi-icon-box">
+            <i class="fas fa-wifi" style="position: absolute; opacity: 0.3; color: white;"></i>
+            <i class="fas fa-slash" style="position: absolute; color: var(--error); font-size: 40px;"></i>
+        </div>
+        <div style="font-size: 24px; font-weight: 700; margin-bottom: 10px; color: white;">No Internet GAME STORE </div>
+        <button class="btn" style="background: white; color: black; padding: 12px 30px;" onclick="checkConnection()">Try Again</button>
+    </div>
+
+    <div id="splash-screen">
+        <div class="splash-logo">GAME STORE </div>
+        <div class="loader"></div>
+    </div>
+
+    <div id="auth-screen" class="flex-center hidden">
+        <div class="auth-box">
+            <div style="text-align: center; margin-bottom: 25px;">
+                <h1 style="font-size: 28px; background: linear-gradient(to right, #fff, #aaa); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Welcome</h1>
+                <p style="color: #666; font-size: 14px;">Sign in to continue</p>
+            </div>
+            <div id="login-form">
+                <input type="email" id="login-email" class="auth-input" placeholder="Email Address">
+                <input type="password" id="login-pass" class="auth-input" placeholder="Password">
+                <button class="btn btn-primary" style="width: 100%; margin-top: 10px;" onclick="login()">Login</button>
+                <p style="margin-top:20px; font-size:13px; text-align:center; color:#888;">New here? <span onclick="toggleAuth()" style="color:var(--secondary); cursor:pointer; font-weight:600;">Create Account</span></p>
+            </div>
+            <div id="signup-form" class="hidden">
+                <input type="text" id="signup-name" class="auth-input" placeholder="Full Name">
+                <input type="email" id="signup-email" class="auth-input" placeholder="Email Address">
+                <input type="password" id="signup-pass" class="auth-input" placeholder="Password">
+                <button class="btn btn-primary" style="width: 100%; margin-top: 10px;" onclick="signup()">Create Account</button>
+                <p style="margin-top:20px; font-size:13px; text-align:center; color:#888;">Has account? <span onclick="toggleAuth()" style="color:var(--secondary); cursor:pointer; font-weight:600;">Login</span></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-container" class="hidden">
+        <header>
+            <div class="logo-text">GAME STORE </div>
+            <div class="header-right">
+                <div class="header-icon" onclick="openOnlineGamesPage()" style="border-color: var(--accent);">
+                    <i class="fas fa-globe" style="color: var(--accent);"></i>
+                </div>
+                <div class="header-icon" onclick="showNotificationModal()">
+                    <i class="fas fa-bell"></i>
+                    <div id="notif-badge" class="notif-badge"></div>
+                </div>
+            </div>
+        </header>
+
+        <div id="content-area">
+            
+            <div id="page-game" class="page-section">
+                <div class="trending-section">
+                    <div class="section-header">
+                        <div class="section-title"><i class="fas fa-fire" style="color: #ff4757;"></i> Trending</div>
+                    </div>
+                    <div class="trending-container" id="trending-list"></div>
+                    <div class="pagination-container" id="trending-dots"></div>
+                </div>
+
+                <div class="all-games-wrapper">
+                    <div class="games-grid" id="all-games-list"></div>
+                </div>
+            </div>
+
+            <div id="page-online" class="page-section hidden">
+                <div style="padding: 20px; border-bottom: 1px solid var(--border);">
+                    <div style="font-size: 20px; font-weight: 700; color: white;"><i class="fas fa-globe" style="color: var(--accent); margin-right: 10px;"></i>Online Games</div>
+                    <p style="color: #aaa; font-size: 12px;">Play gmae </p>
+                </div>
+                <div class="all-games-wrapper">
+                    <div class="games-grid" id="online-games-list">
+                        <div style="grid-column: 1/-1; text-align: center; color: #666; padding: 20px;">Loading Online Games...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-coin" class="page-section scroll-page hidden">
+                <div style="text-align:center; padding:40px 20px; background: linear-gradient(to bottom, #1a1a3a, transparent);">
+                    <p style="color:#aaa; font-size: 14px; letter-spacing: 1px;">TOTAL BALANCE</p>
+                    <div style="font-size:48px; color:var(--gold); font-weight:800; margin:5px 0; text-shadow: 0 0 20px rgba(255, 215, 0, 0.3);">
+                        <i class="fas fa-coins"></i> <span id="user-coin-balance">0</span>
+                    </div>
+                    <div style="background: rgba(255,255,255,0.05); display: inline-block; padding: 5px 15px; border-radius: 20px; border: 1px solid var(--border); margin-bottom: 20px;">
+                        <i class="fas fa-clock" style="color: var(--accent);"></i> Played: <span id="total-play-time" style="color:white; font-weight:bold;">0</span> mins
+                    </div>
+                    <br>
+                    <button class="btn btn-primary" onclick="claimDailyBonus()"> Collect Daily Bonus (+2)</button>
+                </div>
+                
+                <div style="padding: 0 20px;">
+                    <h3 style="margin-bottom: 15px; font-weight: 600;">Daily Missions</h3>
+                    <div id="mission-list">
+                        <div class="mission-row">
+                            <div><div style="font-weight:600; font-size:15px;">Play 20 Minutes</div><div style="font-size:12px; color:#777;">Reward: 15 Coins</div></div>
+                            <button class="claim-btn" id="btn-mission-20" onclick="claimMission(20, 15)">Locked</button>
+                        </div>
+                        <div class="mission-row">
+                            <div><div style="font-weight:600; font-size:15px;">Play 40 Minutes</div><div style="font-size:12px; color:#777;">Reward: 30 Coins</div></div>
+                            <button class="claim-btn" id="btn-mission-40" onclick="claimMission(40, 30)">Locked</button>
+                        </div>
+                        <div class="mission-row">
+                            <div><div style="font-weight:600; font-size:15px;">Play 120 Minutes</div><div style="font-size:12px; color:#777;">Reward: 55 Coins</div></div>
+                            <button class="claim-btn" id="btn-mission-120" onclick="claimMission(120, 55)">Locked</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-profile" class="page-section scroll-page hidden">
+                <div style="padding:50px 20px; text-align:center;">
+                    <div style="width:100px; height:100px; background:linear-gradient(135deg, var(--primary), var(--secondary)); border-radius:50%; margin:0 auto 20px; display:flex; justify-content:center; align-items:center; font-size:40px; font-weight:bold; box-shadow: 0 10px 30px rgba(78, 84, 200, 0.4);" id="profile-avatar">U</div>
+                    <h2 id="profile-name" style="font-size: 24px;">User</h2>
+                    <div style="margin-top:5px; color: var(--text-gray); font-size: 14px;" id="profile-email">email@example.com</div>
+                    <div style="background:#222; padding:8px 15px; margin-top:15px; font-size:13px; color:var(--text-gray); display:inline-block; border-radius:8px; border: 1px solid var(--border);">UID: <span id="profile-uid" style="color:white;">...</span></div>
+                    <div style="margin-top: 40px; display: flex; flex-direction: column; gap: 15px;">
+                        <button class="btn" style="background:#27272a; color:white; border: 1px solid var(--border);" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="switchPage('game', this)">
+                <i class="fas fa-gamepad"></i><span>Games</span>
+                <div class="nav-indicator"></div>
+            </div>
+            <div class="nav-item" onclick="switchPage('coin', this)">
+                <i class="fas fa-coins"></i><span>Earn</span>
+                <div class="nav-indicator"></div>
+            </div>
+            <div class="nav-item" onclick="switchPage('profile', this)">
+                <i class="fas fa-user"></i><span>Profile</span>
+                <div class="nav-indicator"></div>
+            </div>
+        </nav>
+    </div>
+
+    <div id="notif-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h3 style="margin-bottom:15px;">Notifications</h3>
+            <div id="notif-content" style="max-height: 200px; overflow-y: auto; text-align: left; font-size: 13px; color: #ddd;"></div>
+            <button class="btn btn-primary" style="margin-top:15px; width:100%;" onclick="closeModal('notif-modal')">Close</button>
+        </div>
+    </div>
+
+    <div id="purchase-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h3 id="pm-title" style="margin-bottom:10px;">Unlock Game</h3>
+            <p style="color:#aaa; font-size:14px; margin-bottom:20px;">Unlock this game for <span id="pm-cost" style="color:var(--gold); font-weight:bold;">0</span>?</p>
+            <div style="display:flex; gap:10px;">
+                <button class="btn" style="background:#333; color:white; flex:1;" onclick="closeModal('purchase-modal')">Cancel</button>
+                <button class="btn btn-primary" id="confirm-purchase-btn" style="flex:1;">Unlock</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-popup" class="modal-overlay hidden">
+        <div class="modal-box" style="padding: 0; background: transparent; box-shadow: none; border: none;">
+            <div class="popup-img-container">
+                <div class="popup-close-circle" onclick="closeModal('admin-popup')">X</div>
+                <img id="popup-img" src="" style="width: 100%; display: block;">
+            </div>
+        </div>
+    </div>
+
+    <div id="game-runner" style="position:fixed; top:0; left:0; width:100%; height:100%; background:black; z-index:99999; display:none;">
+        <div onclick="closeGame()" style="position:fixed; top:20px; left:20px; width:45px; height:45px; background:rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.2); backdrop-filter:blur(5px); border-radius:50%; display:flex; justify-content:center; align-items:center; color:white; cursor:pointer; z-index:100000;"><i class="fas fa-times"></i></div>
+        <div id="game-wrapper" style="position:absolute; width:100%; height:100%;">
+            <iframe id="game-frame" style="width:100%; height:100%; border:none;" sandbox="allow-scripts allow-same-origin"></iframe>
+        </div>
+    </div>
+
+    <script>
+        const offlineScreen = document.getElementById('offline-screen');
+        function updateOnlineStatus() { navigator.onLine ? offlineScreen.classList.add('hidden') : offlineScreen.classList.remove('hidden'); }
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+        window.checkConnection = () => { if(navigator.onLine) offlineScreen.classList.add('hidden'); }
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+        import { getDatabase, ref, set, get, update, onValue, increment } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBdmojJxBcbEtOVXniqYPAi52xucFFKdv8",
+            authDomain: "ss-store-1-df220.firebaseapp.com",
+            databaseURL: "https://ss-store-1-df220-default-rtdb.firebaseio.com",
+            projectId: "ss-store-1-df220",
+            storageBucket: "ss-store-1-df220.firebasestorage.app",
+            messagingSenderId: "199620775929",
+            appId: "1:199620775929:web:58775e17f045f583143728",
+            measurementId: "G-Z5265ST09T"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+        
+        let currentUser = null;
+        let userCoins = 0;
+        let gameStartTime = 0;
+        let todayDateStr = new Date().toDateString();
+        let totalMinutesPlayed = 0;
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                todayDateStr = new Date().toDateString();
+                loadUserData(user);
+                loadGames();
+                loadNotifications();
+                checkAdminPopup();
+                monitorPlayTime(user.uid);
+                loadOnlineGames(); 
+
+                setTimeout(() => {
+                    document.getElementById('splash-screen').classList.add('hidden');
+                    document.getElementById('auth-screen').classList.add('hidden');
+                    document.getElementById('app-container').classList.remove('hidden');
+                }, 1500);
+            } else {
+                setTimeout(() => {
+                    document.getElementById('splash-screen').classList.add('hidden');
+                    document.getElementById('auth-screen').classList.remove('hidden');
+                    document.getElementById('app-container').classList.add('hidden');
+                }, 1000);
+            }
+        });
+
+        function loadUserData(user) {
+            document.getElementById('profile-email').innerText = user.email;
+            onValue(ref(db, 'Users/' + user.uid), (snap) => {
+                const data = snap.val();
+                if(data) {
+                    userCoins = data.coins || 0;
+                    document.getElementById('user-coin-balance').innerText = userCoins;
+                    document.getElementById('profile-name').innerText = data.username;
+                    document.getElementById('profile-avatar').innerText = data.username.charAt(0).toUpperCase();
+                    document.getElementById('profile-uid').innerText = user.uid;
+                }
+            });
+        }
+
+        // --- GAME UNLOCK LOGIC (HANDLES BOTH OFFLINE & ONLINE) ---
+        async function handleGameClick(game) {
+            // Check if free
+            if (game.price == 0 || game.price == "free" || !game.price) {
+                openGame(game);
+            } else {
+                // Check if already unlocked
+                const snap = await get(ref(db, `Users/${currentUser.uid}/unlocked_games/${game.id}`));
+                if (snap.exists() && snap.val()) {
+                    openGame(game);
+                } else {
+                    // Show Purchase Modal
+                    document.getElementById('pm-title').innerText = `Unlock ${game.name}`;
+                    document.getElementById('pm-cost').innerText = `${game.price} Coins`;
+                    document.getElementById('purchase-modal').classList.remove('hidden');
+                    
+                    document.getElementById('confirm-purchase-btn').onclick = () => {
+                        if (userCoins >= parseInt(game.price)) {
+                            const u = {};
+                            u[`Users/${currentUser.uid}/coins`] = userCoins - parseInt(game.price);
+                            u[`Users/${currentUser.uid}/unlocked_games/${game.id}`] = true;
+                            update(ref(db), u).then(() => {
+                                document.getElementById('purchase-modal').classList.add('hidden');
+                                openGame(game);
+                            });
+                        } else { alert("Not enough coins!"); }
+                    };
+                }
+            }
+        }
+
+        // --- LOAD OFFLINE GAMES ---
+        function loadGames() {
+            onValue(ref(db, 'Games'), (snap) => {
+                const games = snap.val();
+                const tList = document.getElementById('trending-list');
+                const tDots = document.getElementById('trending-dots');
+                const aList = document.getElementById('all-games-list');
+                
+                tList.innerHTML = ''; aList.innerHTML = ''; tDots.innerHTML = '';
+
+                if(games) {
+                    let trendingCount = 0;
+                    Object.keys(games).forEach(k => {
+                        const g = games[k]; g.id = k;
+                        
+                        // Handler logic is now unified
+                        if(g.is_trending) {
+                            trendingCount++;
+                            const t = document.createElement('div');
+                            t.className = 'trending-card';
+                            t.innerHTML = `
+                                <img src="${g.logo_url}" class="trending-img">
+                                <div class="trending-tag">HOT</div>
+                                <div class="trending-overlay">
+                                    <span style="color:white; font-weight:bold; font-size:14px;">${g.name}</span>
+                                </div>`;
+                            t.onclick = () => handleGameClick(g);
+                            tList.appendChild(t);
+                        } else {
+                            const div = document.createElement('div');
+                            div.className = 'game-card';
+                            div.innerHTML = `
+                                <div class="game-logo-box">
+                                    <img src="${g.logo_url}" class="game-logo">
+                                    ${g.price > 0 ? '<div class="lock-badge"><i class="fas fa-lock"></i></div>' : ''}
+                                </div>
+                                <div class="game-name">${g.name}</div>`;
+                            div.onclick = () => handleGameClick(g);
+                            aList.appendChild(div);
+                        }
+                    });
+
+                    if (trendingCount > 0) {
+                        for(let i=0; i<trendingCount; i++) {
+                            const dot = document.createElement('div');
+                            dot.className = i === 0 ? 'dot active' : 'dot';
+                            tDots.appendChild(dot);
+                        }
+                        tList.onscroll = () => {
+                            const index = Math.round(tList.scrollLeft / tList.clientWidth);
+                            document.querySelectorAll('.dot').forEach((d, idx) => {
+                                d.classList.toggle('active', idx === index);
+                            });
+                        };
+                    } 
+                }
+            });
+        }
+
+        // --- LOAD ONLINE GAMES (MODIFIED FOR LOCK) ---
+        function loadOnlineGames() {
+            onValue(ref(db, 'OnlineGames'), (snap) => {
+                const games = snap.val();
+                const list = document.getElementById('online-games-list');
+                list.innerHTML = '';
+
+                if(games) {
+                    Object.keys(games).forEach(k => {
+                        const g = games[k]; g.id = k;
+                        const div = document.createElement('div');
+                        div.className = 'game-card';
+                        
+                        // Added Lock Logic here as well
+                        div.innerHTML = `
+                            <div class="game-logo-box" style="border: 2px solid var(--accent);">
+                                <img src="${g.logo_url}" class="game-logo">
+                                ${g.price > 0 ? '<div class="lock-badge"><i class="fas fa-lock"></i></div>' : ''}
+                            </div>
+                            <div class="game-name" style="color:var(--accent);">${g.name}</div>`;
+                        
+                        // Use unified handler instead of direct open
+                        div.onclick = () => handleGameClick(g);
+                        list.appendChild(div);
+                    });
+                } else {
+                    list.innerHTML = '<p style="grid-column: 1/-1; text-align:center; color:#666; padding:20px;">No online games available yet.</p>';
+                }
+            });
+        }
+
+        function openGame(game) {
+            gameStartTime = Date.now();
+            const runner = document.getElementById('game-runner');
+            const wrapper = document.getElementById('game-wrapper');
+            const frame = document.getElementById('game-frame');
+            runner.style.display = 'block';
+            frame.srcdoc = game.html_code;
+
+            const isPortraitDevice = window.innerHeight > window.innerWidth;
+            if (game.orientation === 'landscape' && isPortraitDevice) {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                wrapper.style.width = h + 'px';
+                wrapper.style.height = w + 'px';
+                wrapper.style.top = '50%';
+                wrapper.style.left = '50%';
+                wrapper.style.transform = 'translate(-50%, -50%) rotate(90deg)';
+            } else {
+                wrapper.style.width = '100%';
+                wrapper.style.height = '100%';
+                wrapper.style.top = '0';
+                wrapper.style.left = '0';
+                wrapper.style.transform = 'none';
+            }
+        }
+
+        window.closeGame = () => {
+            if(gameStartTime > 0) {
+                const playedMinutes = Math.floor((Date.now() - gameStartTime) / 60000); 
+                if(playedMinutes > 0) {
+                    const updates = {};
+                    updates[`Users/${currentUser.uid}/daily_stats/${todayDateStr}/minutes`] = increment(playedMinutes);
+                    update(ref(db), updates);
+                }
+                gameStartTime = 0;
+            }
+            document.getElementById('game-runner').style.display = 'none';
+            document.getElementById('game-frame').srcdoc = ""; 
+        };
+
+        function monitorPlayTime(uid) {
+            onValue(ref(db, `Users/${uid}/daily_stats/${todayDateStr}`), (snap) => {
+                const data = snap.val() || {};
+                totalMinutesPlayed = data.minutes || 0;
+                document.getElementById('total-play-time').innerText = totalMinutesPlayed;
+
+                updateMissionButton('btn-mission-20', 20, data.claimed_20);
+                updateMissionButton('btn-mission-40', 40, data.claimed_40);
+                updateMissionButton('btn-mission-120', 120, data.claimed_120);
+            });
+        }
+
+        function updateMissionButton(btnId, targetMin, isClaimed) {
+            const btn = document.getElementById(btnId);
+            if(isClaimed) { btn.innerText = "Claimed"; btn.className = "claim-btn claimed"; }
+            else if(totalMinutesPlayed >= targetMin) { btn.innerText = "Claim"; btn.className = "claim-btn ready"; }
+            else { btn.innerText = `${totalMinutesPlayed}/${targetMin} Min`; btn.className = "claim-btn"; }
+        }
+
+        window.claimMission = (target, reward) => {
+            const btn = document.getElementById(`btn-mission-${target}`);
+            if(!btn.classList.contains('ready')) return;
+            const updates = {};
+            updates[`Users/${currentUser.uid}/coins`] = increment(reward);
+            updates[`Users/${currentUser.uid}/daily_stats/${todayDateStr}/claimed_${target}`] = true;
+            update(ref(db), updates).then(() => alert(`Reward: ${reward} coins!`));
+        };
+
+        window.toggleAuth = () => { document.getElementById('login-form').classList.toggle('hidden'); document.getElementById('signup-form').classList.toggle('hidden'); };
+        window.login = async () => { try { await signInWithEmailAndPassword(auth, document.getElementById('login-email').value, document.getElementById('login-pass').value); } catch(e) { alert(e.message); } };
+        window.signup = async () => { try { const cred = await createUserWithEmailAndPassword(auth, document.getElementById('signup-email').value, document.getElementById('signup-pass').value); await set(ref(db, 'Users/'+cred.user.uid), { username: document.getElementById('signup-name').value, email: cred.user.email, coins: 0 }); } catch(e) { alert(e.message); } };
+        window.logout = () => { signOut(auth); location.reload(); };
+
+        window.switchPage = (p, el) => {
+            document.querySelectorAll('.page-section').forEach(e => e.classList.add('hidden'));
+            document.getElementById('page-'+p).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+        };
+        window.openOnlineGamesPage = () => {
+            document.querySelectorAll('.page-section').forEach(e => e.classList.add('hidden'));
+            document.getElementById('page-online').classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+        };
+        window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+        window.showNotificationModal = () => document.getElementById('notif-modal').classList.remove('hidden');
+        window.claimDailyBonus = () => {
+            const k = `bonus_${currentUser.uid}_${todayDateStr}`;
+            if(!localStorage.getItem(k)) update(ref(db, `Users/${currentUser.uid}`), { coins: increment(2) }).then(() => { localStorage.setItem(k, 'true'); alert("Bonus Claimed!"); });
+            else alert("Already claimed today!");
+        };
+        function checkAdminPopup() { get(ref(db, 'Popup')).then(s => { if(s.val()?.is_active) { document.getElementById('popup-img').src = s.val().image_url; document.getElementById('admin-popup').classList.remove('hidden'); } }); }
+        function loadNotifications() { onValue(ref(db, 'Notifications'), s => { const d = s.val(); if(d) { document.getElementById('notif-content').innerHTML = Object.values(d).reverse().map(m=>`<div style="padding:10px; border-bottom:1px solid #333;">${m}</div>`).join(''); document.getElementById('notif-badge').style.display='block'; } }); }
+    </script>
+</body>
+</html>
